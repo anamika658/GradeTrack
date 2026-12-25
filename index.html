@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkillBridge — PUST Student Tutoring Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] } } }
+    };
+  </script>
+  <style>
+    html, body { background-color: #0b0f19; color: #f9fafb; font-family: 'Inter', system-ui, sans-serif; }
+    .grid-bg {
+      background-image: linear-gradient(to right, rgba(31,41,55,0.35) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(31,41,55,0.35) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen bg-[#0b0f19] text-slate-100 flex flex-col">
+  <!-- Header -->
+  <header class="sticky top-0 z-40 bg-[#0b0f19]/90 backdrop-blur border-b border-[#1f2937]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <a href="#top" onclick="switchTab('tutors'); return false;" class="flex items-center gap-2.5 shrink-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-sky-600 text-[#0b0f19] font-extrabold flex items-center justify-center text-sm">SB</div>
+          <div>
+            <div class="text-sm font-extrabold text-white leading-none">SkillBridge</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">PUST Peer Tutoring</div>
+          </div>
+        </a>
+        <nav class="hidden md:flex items-center gap-1 ml-4 overflow-x-auto no-scrollbar" id="desktop-nav"></nav>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0" id="auth-header-actions"></div>
+    </div>
+    <div class="flex md:hidden items-center gap-1 px-4 pb-2.5 overflow-x-auto no-scrollbar border-t border-[#1f2937]/60 pt-2" id="mobile-nav"></div>
+  </header>
+
+  <!-- Toast -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <main class="flex-1 grid-bg">
+    <!-- Hero & KPIs -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-6">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div class="space-y-2 max-w-2xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-xs font-semibold text-cyan-300">
+            Pundra University of Science and Technology
+          </div>
+          <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+            Peer tutoring, requests, scheduling &amp; moderation.
+          </h1>
+          <p class="text-sm sm:text-base text-slate-400">
+            Search subject tutors, post study requests, book or reschedule sessions, leave ratings, and manage accounts in one localStorage app.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openAuthModal('login')" class="px-3.5 py-2 rounded-xl bg-[#111827] hover:bg-[#1f2937] border border-[#1f2937] text-xs font-semibold text-slate-200 cursor-pointer">
+            Reset / Auth
+          </button>
+          <button type="button" onclick="resetDemoData()" class="px-3.5 py-2 rounded-xl bg-[#111827] hover:bg-rose-500/20 border border-rose-500/40 text-xs font-semibold text-rose-300 cursor-pointer">
+            Reset Demo Seed
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6" id="kpi-strip"></div>
+    </section>
+
+    <!-- Tab Panels -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 space-y-6">
+      <!-- 1. Discover Tutors -->
+      <div id="panel-tutors" class="tab-panel space-y-5">
+        <div class="bg-[#111827] border border-[#1f2937] rounded-2xl p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-3">
+          <div class="md:col-span-5">
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Search tutor, course, or topic</label>
+            <input id="tutor-search" type="text" oninput="renderTutors()" placeholder="e.g. Data Structures, Circuits, Calculus..." class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0f19] border border-[#1f2937] text-sm text-white focus:outline-none focus:border-cyan-500" />
+          </div>
+          <div class="md:col-span-3">
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Subject</label>
+            <select id="tutor-subject" onchange="renderTutors()" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0f19] border border-[#1f2937] text-sm text-white focus:outline-none focus:border-cyan-500"></select>
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Availability</label>
+            <select id="tutor-avail" onchange="renderTutors()" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0f19] border border-[#1f2937] text-sm text-white focus:outline-none focus:border-cyan-500">
+              <option value="all">All</option>
+              <option value="Available">Available</option>
+              <option value="Limited">Limited</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Sort by</label>
+            <select id="tutor-sort" onchange="renderTutors()" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0f19] border border-[#1f2937] text-sm text-white focus:outline-none focus:border-cyan-500">
+              <option value="rating">Highest Rated</option>
+              <option value="rate-asc">Lowest Rate</option>
+              <option value="reviews">Most Reviews</option>
+            </select>
+          </div>
+        </div>
+        <div id="tutors-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- 2. Tutoring Requests -->
+      <div id="panel-requests" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <form id="request-form" onsubmit="submitRequest(event)" class="lg:col-span-4 bg-[#111827] border border-[#1f2937] rounded-2xl p-5 space-y-3.5 h-fit">
+          <h2 class="text-lg font-bold text-white">Post Tutoring Request</h2>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Subject</label>
+            <input id="req-subject" required placeholder="e.g. Algorithms" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1f2937] text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Topic / Problem</label>
+            <input id="req-topic" required placeholder="e.g. Dijkstra & Dynamic Programming" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1f2937] text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Preferred Time</label>
+            <input id="req-slot" required placeholder="e.g. Sunday 4:00 PM" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1f2937] text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Notes</label>
+            <textarea id="req-notes" rows="3" placeholder="What do you want to cover?" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1f2937] text-sm text-white"></textarea>
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-400 text-[#0b0f19] font-bold text-sm cursor-pointer">
+            Publish Request
+          </button>
+        </form>
+        <div class="lg:col-span-8 space-y-3" id="requests-list"></div>
+      </div>
+
+      <!-- 3. Appointments -->
+      <div id="panel-appointments" class="tab-panel hidden space-y-4">
+        <div class="flex flex-wrap items-center gap-2" id="appt-filters"></div>
+        <div id="appointments-list" class="space-y-3"></div>
+      </div>
+
+      <!-- 4. Ratings & Feedback -->
+      <div id="panel-reviews" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <form id="review-form" onsubmit="submitReview(event)" class="lg:col-span-4 bg-[#111827] border border-[#1f2937] rounded-2xl p-5 space-y-3.5 h-fit">
+          <h2 class="text-lg font-bold text-white">Leave Feedback</h2>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Tutor</label>
+            <select id="rev-tutor" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1f2937] text-sm text-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Rating</label>
+            <div class="flex gap-1.5" id="star-picker"></div>
+            <input type="hidden" id="rev-rating" value="5" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Comment</label>
+            <textarea id="rev-comment" rows="3" required placeholder="How helpful was the session?" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1f2937] text-sm text-white"></textarea>
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-400 text-[#0b0f19] font-bold text-sm cursor-pointer">
+            Submit Review
+          </button>
+        </form>
+        <div class="lg:col-span-8 space-y-3" id="reviews-list"></div>
+      </div>
+
+      <!-- 5. Become a Tutor -->
+      <div id="panel-become-tutor" class="tab-panel hidden max-w-2xl">
+        <form id="tutor-form" onsubmit="submitTutorProfile(event)" class="bg-[#111827] border border-[#1f2937] rounded-2xl p-6 space-y-4">
+          <h2 class="text-xl font-bold text-white">Register as a Peer Tutor</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1">Full Name</label>
+              <input id="tut-name" required class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1f2937] text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1">Department / Semester</label>
+              <input id="tut-dept" required placeholder="CSE · 7th Sem" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1f2937] text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1">Primary Subject</label>
+              <input id="tut-subject" required placeholder="Database Systems" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1f2937] text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1">Hourly Rate (BDT)</label>
+              <input id="tut-rate" type="number" min="0" value="200" required class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1f2937] text-sm text-white" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-400 mb-1">Bio &amp; Topics</label>
+            <textarea id="tut-bio" rows="3" required class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1f2937] text-sm text-white"></textarea>
+          </div>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-400 text-[#0b0f19] font-bold text-sm cursor-pointer">
+            Create Tutor Profile
+          </button>
+        </form>
+      </div>
+
+      <!-- 6. Admin Panel -->
+      <div id="panel-admin" class="tab-panel hidden space-y-5">
+        <div id="admin-gate" class="hidden bg-[#111827] border border-amber-500/40 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-amber-300">Admin Access Required</h2>
+            <p class="text-sm text-slate-400 mt-1">Sign in with an Admin account to moderate users, tutors, requests, appointments, and reviews.</p>
+          </div>
+          <button type="button" onclick="quickLoginAdmin()" class="px-4 py-2.5 rounded-xl bg-amber-400 text-[#0b0f19] font-bold text-sm cursor-pointer shrink-0">
+            Switch to Admin Demo
+          </button>
+        </div>
+
+        <div id="admin-content" class="hidden space-y-5">
+          <div class="flex flex-wrap gap-2" id="admin-subtabs"></div>
+          <div id="admin-body" class="bg-[#111827] border border-[#1f2937] rounded-2xl p-5 overflow-x-auto"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Booking Modal -->
+  <div id="book-modal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <form onsubmit="confirmBooking(event)" class="w-full max-w-md bg-[#111827] border border-[#1f2937] rounded-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white" id="book-modal-title">Book Session</h3>
+        <button type="button" onclick="closeBookModal()" class="text-slate-400 hover:text-white text-sm cursor-pointer">Close</button>
+      </div>
+      <input type="hidden" id="book-tutor-id" />
+      <div>
+        <label class="block text-xs font-semibold text-slate-400 mb-1">Topic</label>
+        <input id="book-topic" required placeholder="e.g. Exam prep on pointers" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1f2937] text-sm text-white" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-400 mb-1">Date &amp; Time</label>
+        <input id="book-datetime" type="datetime-local" required class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1f2937] text-sm text-white" />
+      </div>
+      <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-400 text-[#0b0f19] font-bold text-sm cursor-pointer">
+        Confirm Appointment
+      </button>
+    </form>
+  </div>
+
+  <!-- Auth Modal (Login / Register / 2-Step OTP Password Reset) -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-[#111827] border border-[#1f2937] rounded-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex gap-1.5 bg-[#0b0f19] p-1 rounded-xl border border-[#1f2937]">
+          <button type="button" id="auth-tab-login" onclick="setAuthMode('login')" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Login</button>
+          <button type="button" id="auth-tab-register" onclick="setAuthMode('register')" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Register</button>
+          <button type="button" id="auth-tab-reset" onclick="setAuthMode('reset')" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Reset Pass</button>
+        </div>
+        <button type="button" onclick="closeAuthModal()" class="text-slate-400 hover:text-white text-sm cursor-pointer">✕</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="auth-form-login" onsubmit="handleLogin(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">University Email</label>
+          <input id="login-email" type="email" required class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1f2937] text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Password</label>
+          <input id="login-password" type="password" required class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1f2937] text-sm text-white" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-400 text-[#0b0f19] font-bold text-sm cursor-pointer">Sign In</button>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" onclick="quickLoginAdmin()" class="py-2 rounded-xl bg-[#0b0f19] border border-amber-500/40 text-amber-300 text-xs font-semibold cursor-pointer">Demo Admin</button>
+          <button type="button" onclick="quickLoginStudent()" class="py-2 rounded-xl bg-[#0b0f19] border border-cyan-500/40 text-cyan-300 text-xs font-semibold cursor-pointer">Demo Student</button>
+        </div>
+      </form>
+
+      <!-- Register Form -->
+      <form id="auth-form-register" onsubmit="handleRegister(event)" class="hidden space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Full Name</label>
+          <input id="reg-name" required class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1f2937] text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">University Email</label>
+          <input id="reg-email" type="email" required class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1f2937] text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Password</label>
+          <input id="reg-password" type="password" minlength="6" required class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1f2937] text-sm text-white" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-[#0b0f19] font-bold text-sm cursor-pointer">Create Account</button>
+      </form>
+
+      <!-- 2-Step OTP Reset Form -->
+      <div id="auth-form-reset" class="hidden space-y-3">
+        <div id="reset-step-1" class="space-y-3">
+          <label class="block text-xs font-semibold text-slate-400">Account Email</label>
+          <input id="reset-email" type="email" placeholder="student@pundrauniversity.edu.bd" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1f2937] text-sm text-white" />
+          <button type="button" onclick="sendResetOtp()" class="w-full py-2.5 rounded-xl bg-amber-400 text-[#0b0f19] font-bold text-sm cursor-pointer">Send 6-Digit OTP</button>
+        </div>
+        <form id="reset-step-2" onsubmit="confirmPasswordReset(event)" class="hidden space-y-3">
+          <div id="otp-demo-banner" class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/40 text-xs text-amber-200"></div>
+          <input id="reset-otp" required maxlength="6" placeholder="Enter 6-digit OTP" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1f2937] text-sm text-white" />
+          <input id="reset-new-pass" type="password" minlength="6" required placeholder="New password" class="w-full px-3 py-2 rounded-xl bg-[#0b0f19] border border-[#1f2937] text-sm text-white" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-400 text-[#0b0f19] font-bold text-sm cursor-pointer">Update Password</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'skillbridge_pust_v1';
+    let activeTab = 'tutors';
+    let apptFilter = 'all';
+    let adminSubtab = 'users';
+    let pendingOtp = null;
+
+    const SEED = {
+      users: [
+        { id: 'u1', name: 'Admin PUST', email: 'admin@pundrauniversity.edu.bd', password: 'admin123', role: 'Admin', status: 'Active' },
+        { id: 'u2', name: 'Mahmudul Hasan', email: 'student@pundrauniversity.edu.bd', password: 'student123', role: 'Student', status: 'Active' },
+        { id: 'u3', name: 'Nusrat Jahan', email: 'nusrat@pundrauniversity.edu.bd', password: 'tutor123', role: 'Tutor', status: 'Active' }
+      ],
+      sessionUserId: 'u2',
+      tutors: [
+        { id: 't1', name: 'Nusrat Jahan', dept: 'CSE · 8th Sem', subject: 'Data Structures', rate: 250, availability: 'Available', verified: true, featured: true, bio: 'Graphs, trees, recursion, and competitive C++ problem solving.' },
+        { id: 't2', name: 'Tariqul Islam', dept: 'EEE · 7th Sem', subject: 'Circuit Analysis', rate: 200, availability: 'Available', verified: true, featured: false, bio: 'Thevenin, AC steady-state, op-amps, and lab prep.' },
+        { id: 't3', name: 'Farhana Akter', dept: 'Mathematics · 6th Sem', subject: 'Calculus', rate: 150, availability: 'Limited', verified: false, featured: false, bio: 'Limits, multivariable integrals, and differential equations.' }
+      ],
+      requests: [
+        { id: 'r1', student: 'Mahmudul Hasan', subject: 'Data Structures', topic: 'AVL rotations & heapify', slot: 'Tomorrow 5:00 PM', notes: 'Need walkthrough before quiz.', status: 'Open', tutorName: '' },
+        { id: 'r2', student: 'Nusrat Jahan', subject: 'Circuit Analysis', topic: 'Mesh analysis practice', slot: 'Sat 3:00 PM', notes: '3 textbook problems.', status: 'Matched', tutorName: 'Tariqul Islam' }
+      ],
+      appointments: [
+        { id: 'a1', tutorId: 't1', tutorName: 'Nusrat Jahan', studentName: 'Mahmudul Hasan', topic: 'Binary Search Trees', datetime: '2026-12-28T16:00', status: 'Upcoming' },
+        { id: 'a2', tutorId: 't2', tutorName: 'Tariqul Islam', studentName: 'Mahmudul Hasan', topic: 'KVL / KCL Lab Prep', datetime: '2026-12-20T14:00', status: 'Completed' }
+      ],
+      reviews: [
+        { id: 'rv1', tutorId: 't1', author: 'Mahmudul Hasan', rating: 5, comment: 'Crystal-clear explanations and great practice sets.' },
+        { id: 'rv2', tutorId: 't2', author: 'Nusrat Jahan', rating: 4, comment: 'Very patient with circuit theorems.' }
+      ]
+    };
+
+    function esc(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED));
+          return structuredClone(SEED);
+        }
+        return { ...structuredClone(SEED), ...JSON.parse(raw) };
+      } catch {
+        return structuredClone(SEED);
+      }
+    }
+
+    function saveDB(db) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    }
+
+    function currentUser(db) {
+      return db.users.find(u => u.id === db.sessionUserId) || null;
+    }
+
+    function showToast(msg, tone = 'cyan') {
+      const colors = {
+        cyan: 'bg-cyan-500/15 border-cyan-500/50 text-cyan-200',
+        amber: 'bg-amber-500/15 border-amber-500/50 text-amber-200',
+        rose: 'bg-rose-500/15 border-rose-500/50 text-rose-200'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-2.5 rounded-xl border backdrop-blur text-xs font-semibold shadow-lg ${colors[tone] || colors.cyan}`;
+      el.textContent = msg;
+      document.getElementById('toast-container').appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function resetDemoData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED));
+      renderAll();
+      showToast('Demo seed restored', 'amber');
+    }
+
+    const TABS = [
+      { id: 'tutors', label: 'Discover Tutors' },
+      { id: 'requests', label: 'Requests' },
+      { id: 'appointments', label: 'Appointments' },
+      { id: 'reviews', label: 'Ratings' },
+      { id: 'become-tutor', label: 'Become a Tutor' },
+      { id: 'admin', label: 'Admin Panel' }
+    ];
+
+    function switchTab(id) {
+      activeTab = id;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('panel-' + id)?.classList.remove('hidden');
+      renderNav();
+      if (id === 'admin') renderAdmin();
+    }
+
+    function renderNav() {
+      const html = TABS.map(t => {
+        const active = t.id === activeTab;
+        return `<button type="button" onclick="switchTab('${t.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer ${active ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/40' : 'text-slate-400 hover:text-white'}">${t.label}</button>`;
+      }).join('');
+      document.getElementById('desktop-nav').innerHTML = html;
+      document.getElementById('mobile-nav').innerHTML = html;
+    }
+
+    function renderAuthHeader() {
+      const db = loadDB();
+      const user = currentUser(db);
+      const el = document.getElementById('auth-header-actions');
+      if (!user) {
+        el.innerHTML = `
+          <button type="button" onclick="openAuthModal('login')" class="px-3 py-1.5 rounded-lg bg-cyan-500 text-[#0b0f19] text-xs font-bold cursor-pointer">Login</button>
+          <button type="button" onclick="openAuthModal('register')" class="px-3 py-1.5 rounded-lg bg-[#111827] border border-[#1f2937] text-xs font-semibold text-white cursor-pointer">Register</button>
+        `;
+        return;
+      }
+      const badgeClass = user.role === 'Admin' ? 'bg-amber-500/15 text-amber-300 border-amber-500/40' : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
+      el.innerHTML = `
+        <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold ${badgeClass}">${esc(user.name)} · ${esc(user.role)}</span>
+        <button type="button" onclick="logout()" class="px-3 py-1.5 rounded-lg bg-[#111827] hover:bg-[#1f2937] border border-[#1f2937] text-xs font-semibold text-slate-300 cursor-pointer">Logout</button>
+      `;
+    }
+
+    function renderKPIs() {
+      const db = loadDB();
+      const cards = [
+        { label: 'Active Tutors', val: db.tutors.length, color: 'text-cyan-300' },
+        { label: 'Open Requests', val: db.requests.filter(r => r.status === 'Open').length, color: 'text-indigo-300' },
+        { label: 'Appointments', val: db.appointments.length, color: 'text-emerald-300' },
+        { label: 'Reviews', val: db.reviews.length, color: 'text-amber-300' }
+      ];
+      document.getElementById('kpi-strip').innerHTML = cards.map(c => `
+        <div class="p-3.5 rounded-xl bg-[#111827] border border-[#1f2937]">
+          <div class="text-xs text-slate-400">${c.label}</div>
+          <div class="text-2xl font-extrabold mt-0.5 ${c.color}">${c.val}</div>
+        </div>
+      `).join('');
+    }
+
+    function tutorRatingStats(db, tutorId) {
+      const list = db.reviews.filter(r => r.tutorId === tutorId);
+      if (!list.length) return { avg: 'New', count: 0 };
+      const avg = (list.reduce((s, r) => s + Number(r.rating), 0) / list.length).toFixed(1);
+      return { avg, count: list.length };
+    }
+
+    function renderTutors() {
+      const db = loadDB();
+      const q = (document.getElementById('tutor-search').value || '').toLowerCase().trim();
+      const subj = document.getElementById('tutor-subject').value;
+      const avail = document.getElementById('tutor-avail').value;
+      const sort = document.getElementById('tutor-sort').value;
+
+      const subjects = ['all', ...new Set(db.tutors.map(t => t.subject))];
+      const subjSelect = document.getElementById('tutor-subject');
+      const prevSubj = subj || 'all';
+      subjSelect.innerHTML = subjects.map(s => `<option value="${esc(s)}" ${s === prevSubj ? 'selected' : ''}>${s === 'all' ? 'All Subjects' : esc(s)}</option>`).join('');
+
+      let list = db.tutors.filter(t => {
+        const matchQ = !q || [t.name, t.subject, t.dept, t.bio].some(v => (v || '').toLowerCase().includes(q));
+        const matchS = subjSelect.value === 'all' || t.subject === subjSelect.value;
+        const matchA = avail === 'all' || t.availability === avail;
+        return matchQ && matchS && matchA;
+      });
+
+      list.sort((a, b) => {
+        const sa = tutorRatingStats(db, a.id);
+        const sb = tutorRatingStats(db, b.id);
+        if (sort === 'rate-asc') return a.rate - b.rate;
+        if (sort === 'reviews') return sb.count - sa.count;
+        return (parseFloat(sb.avg) || 0) - (parseFloat(sa.avg) || 0);
+      });
+
+      document.getElementById('tutors-grid').innerHTML = list.length ? list.map(t => {
+        const stats = tutorRatingStats(db, t.id);
+        return `
+          <div class="bg-[#111827] border border-[#1f2937] rounded-2xl p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="font-bold text-white">${esc(t.name)}</h3>
+                  <div class="text-xs text-slate-400">${esc(t.dept)}</div>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">${esc(t.subject)}</span>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed">${esc(t.bio)}</p>
+              <div class="flex flex-wrap gap-1.5 pt-1 text-[11px]">
+                ${t.verified ? '<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300">Verified</span>' : ''}
+                ${t.featured ? '<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300">Featured</span>' : ''}
+                <span class="px-2 py-0.5 rounded bg-[#0b0f19] text-slate-300 border border-[#1f2937]">${esc(t.availability)}</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-3 border-t border-[#1f2937]">
+              <div class="text-xs">
+                <span class="font-bold text-white">${t.rate} BDT</span><span class="text-slate-400">/hr</span>
+                <span class="text-amber-300 ml-2">★ ${stats.avg}</span><span class="text-slate-500"> (${stats.count})</span>
+              </div>
+              <button type="button" onclick="openBookModal('${t.id}')" class="px-3.5 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-[#0b0f19] text-xs font-bold cursor-pointer">Book</button>
+            </div>
+          </div>
+        `;
+      }).join('') : '<div class="col-span-full text-center py-10 text-slate-400 text-sm">No tutors match your filters.</div>';
+    }
+
+    function openBookModal(tutorId) {
+      const db = loadDB();
+      const t = db.tutors.find(x => x.id === tutorId);
+      if (!t) return;
+      document.getElementById('book-tutor-id').value = t.id;
+      document.getElementById('book-modal-title').textContent = `Book ${t.name}`;
+      document.getElementById('book-topic').value = '';
+      document.getElementById('book-datetime').value = '2026-12-30T15:00';
+      document.getElementById('book-modal').classList.remove('hidden');
+    }
+
+    function closeBookModal() {
+      document.getElementById('book-modal').classList.add('hidden');
+    }
+
+    function confirmBooking(e) {
+      e.preventDefault();
+      const db = loadDB();
+      const user = currentUser(db);
+      const tutor = db.tutors.find(t => t.id === document.getElementById('book-tutor-id').value);
+      if (!tutor) return;
+      db.appointments.unshift({
+        id: 'a_' + Date.now(),
+        tutorId: tutor.id,
+        tutorName: tutor.name,
+        studentName: user ? user.name : 'Guest Student',
+        topic: document.getElementById('book-topic').value.trim(),
+        datetime: document.getElementById('book-datetime').value,
+        status: 'Upcoming'
+      });
+      saveDB(db);
+      closeBookModal();
+      renderKPIs();
+      renderAppointments();
+      switchTab('appointments');
+      showToast('Appointment booked');
+    }
+
+    function submitRequest(e) {
+      e.preventDefault();
+      const db = loadDB();
+      const user = currentUser(db);
+      db.requests.unshift({
+        id: 'r_' + Date.now(),
+        student: user ? user.name : 'Guest Student',
+        subject: document.getElementById('req-subject').value.trim(),
+        topic: document.getElementById('req-topic').value.trim(),
+        slot: document.getElementById('req-slot').value.trim(),
+        notes: document.getElementById('req-notes').value.trim(),
+        status: 'Open',
+        tutorName: ''
+      });
+      saveDB(db);
+      e.target.reset();
+      renderKPIs();
+      renderRequests();
+      showToast('Tutoring request published');
+    }
+
+    function matchRequest(id) {
+      const db = loadDB();
+      const user = currentUser(db);
+      const r = db.requests.find(x => x.id === id);
+      if (!r) return;
+      r.status = 'Matched';
+      r.tutorName = user ? user.name : 'Peer Tutor';
+      saveDB(db);
+      renderKPIs();
+      renderRequests();
+      showToast('Request matched');
+    }
+
+    function renderRequests() {
+      const db = loadDB();
+      document.getElementById('requests-list').innerHTML = db.requests.map(r => `
+        <div class="bg-[#111827] border border-[#1f2937] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-white text-sm">${esc(r.subject)} · ${esc(r.topic)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${r.status === 'Open' ? 'bg-cyan-500/15 text-cyan-300' : 'bg-emerald-500/15 text-emerald-300'}">${esc(r.status)}</span>
+            </div>
+            <div class="text-xs text-slate-400 mt-1">By ${esc(r.student)} · ${esc(r.slot)}${r.tutorName ? ` · Matched with ${esc(r.tutorName)}` : ''}</div>
+            ${r.notes ? `<div class="text-xs text-slate-300 mt-1">${esc(r.notes)}</div>` : ''}
+          </div>
+          ${r.status === 'Open' ? `<button type="button" onclick="matchRequest('${r.id}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 text-[#0b0f19] text-xs font-bold cursor-pointer shrink-0">Offer to Tutor</button>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function setApptStatus(id, status) {
+      const db = loadDB();
+      const a = db.appointments.find(x => x.id === id);
+      if (!a) return;
+      a.status = status;
+      saveDB(db);
+      renderAppointments();
+      showToast(`Appointment marked ${status}`);
+    }
+
+    function renderAppointments() {
+      const db = loadDB();
+      const statuses = ['all', 'Upcoming', 'Completed', 'Cancelled'];
+      document.getElementById('appt-filters').innerHTML = statuses.map(s => `
+        <button type="button" onclick="apptFilter='${s}'; renderAppointments();" class="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${apptFilter === s ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40' : 'bg-[#111827] text-slate-400 border border-[#1f2937]'}">${s === 'all' ? 'All' : s}</button>
+      `).join('');
+
+      const list = db.appointments.filter(a => apptFilter === 'all' || a.status === apptFilter);
+      document.getElementById('appointments-list').innerHTML = list.length ? list.map(a => `
+        <div class="bg-[#111827] border border-[#1f2937] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="font-bold text-white text-sm">${esc(a.topic)} <span class="text-slate-400 font-normal">with ${esc(a.tutorName)}</span></div>
+            <div class="text-xs text-slate-400 mt-1">Student: ${esc(a.studentName)} · ${esc(a.datetime.replace('T', ' '))} · <span class="text-cyan-300">${esc(a.status)}</span></div>
+          </div>
+          <div class="flex gap-2">
+            ${a.status === 'Upcoming' ? `
+              <button type="button" onclick="setApptStatus('${a.id}','Completed')" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-semibold cursor-pointer">Complete</button>
+              <button type="button" onclick="setApptStatus('${a.id}','Cancelled')" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/40 text-xs font-semibold cursor-pointer">Cancel</button>
+            ` : ''}
+          </div>
+        </div>
+      `).join('') : '<div class="text-sm text-slate-400">No appointments in this filter.</div>';
+    }
+
+    function renderStarPicker() {
+      const val = Number(document.getElementById('rev-rating').value || 5);
+      document.getElementById('star-picker').innerHTML = [1, 2, 3, 4, 5].map(n => `
+        <button type="button" onclick="document.getElementById('rev-rating').value=${n}; renderStarPicker();" class="px-2.5 py-1 rounded-lg border text-sm cursor-pointer ${n <= val ? 'bg-amber-500/20 border-amber-400 text-amber-300' : 'bg-[#0b0f19] border-[#1f2937] text-slate-500'}">★</button>
+      `).join('');
+    }
+
+    function submitReview(e) {
+      e.preventDefault();
+      const db = loadDB();
+      const user = currentUser(db);
+      db.reviews.unshift({
+        id: 'rv_' + Date.now(),
+        tutorId: document.getElementById('rev-tutor').value,
+        author: user ? user.name : 'Guest Student',
+        rating: Number(document.getElementById('rev-rating').value),
+        comment: document.getElementById('rev-comment').value.trim()
+      });
+      saveDB(db);
+      document.getElementById('rev-comment').value = '';
+      renderKPIs();
+      renderReviews();
+      renderTutors();
+      showToast('Review submitted');
+    }
+
+    function renderReviews() {
+      const db = loadDB();
+      const tutorMap = Object.fromEntries(db.tutors.map(t => [t.id, t.name]));
+      document.getElementById('rev-tutor').innerHTML = db.tutors.map(t => `<option value="${esc(t.id)}">${esc(t.name)} (${esc(t.subject)})</option>`).join('');
+      document.getElementById('reviews-list').innerHTML = db.reviews.map(r => `
+        <div class="bg-[#111827] border border-[#1f2937] rounded-2xl p-4">
+          <div class="flex items-center justify-between">
+            <div class="font-bold text-white text-sm">${esc(tutorMap[r.tutorId] || 'Tutor')}</div>
+            <div class="text-amber-300 text-xs font-bold">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</div>
+          </div>
+          <p class="text-xs text-slate-300 mt-1.5">${esc(r.comment)}</p>
+          <div class="text-[11px] text-slate-500 mt-1.5">— ${esc(r.author)}</div>
+        </div>
+      `).join('');
+    }
+
+    function submitTutorProfile(e) {
+      e.preventDefault();
+      const db = loadDB();
+      db.tutors.unshift({
+        id: 't_' + Date.now(),
+        name: document.getElementById('tut-name').value.trim(),
+        dept: document.getElementById('tut-dept').value.trim(),
+        subject: document.getElementById('tut-subject').value.trim(),
+        rate: Number(document.getElementById('tut-rate').value),
+        availability: 'Available',
+        verified: false,
+        featured: false,
+        bio: document.getElementById('tut-bio').value.trim()
+      });
+      saveDB(db);
+      e.target.reset();
+      renderKPIs();
+      renderTutors();
+      renderReviews();
+      switchTab('tutors');
+      showToast('Tutor profile published');
+    }
+
+    // Auth & 2-Step OTP Reset
+    function openAuthModal(mode = 'login') {
+      setAuthMode(mode);
+      document.getElementById('auth-modal').classList.remove('hidden');
+    }
+    function closeAuthModal() {
+      document.getElementById('auth-modal').classList.add('hidden');
+    }
+    function setAuthMode(mode) {
+      ['login', 'register', 'reset'].forEach(m => {
+        document.getElementById('auth-form-' + m).classList.toggle('hidden', m !== mode);
+        const btn = document.getElementById('auth-tab-' + m);
+        btn.className = `px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${m === mode ? 'bg-cyan-500/20 text-cyan-300' : 'text-slate-400'}`;
+      });
+    }
+    function handleLogin(e) {
+      e.preventDefault();
+      const db = loadDB();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const pass = document.getElementById('login-password').value;
+      const u = db.users.find(x => x.email.toLowerCase() === email && x.password === pass);
+      if (!u) return showToast('Invalid email or password', 'rose');
+      if (u.status === 'Suspended') return showToast('Account is suspended', 'rose');
+      db.sessionUserId = u.id;
+      saveDB(db);
+      closeAuthModal();
+      renderAll();
+      showToast(`Signed in as ${u.name}`);
+    }
+    function handleRegister(e) {
+      e.preventDefault();
+      const db = loadDB();
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
+      if (db.users.some(u => u.email.toLowerCase() === email)) return showToast('Email already registered', 'rose');
+      const u = {
+        id: 'u_' + Date.now(),
+        name: document.getElementById('reg-name').value.trim(),
+        email,
+        password: document.getElementById('reg-password').value,
+        role: 'Student',
+        status: 'Active'
+      };
+      db.users.push(u);
+      db.sessionUserId = u.id;
+      saveDB(db);
+      closeAuthModal();
+      renderAll();
+      showToast('Account created');
+    }
+    function quickLoginAdmin() {
+      const db = loadDB();
+      db.sessionUserId = 'u1';
+      saveDB(db);
+      closeAuthModal();
+      renderAll();
+      showToast('Signed in as Admin', 'amber');
+    }
+    function quickLoginStudent() {
+      const db = loadDB();
+      db.sessionUserId = 'u2';
+      saveDB(db);
+      closeAuthModal();
+      renderAll();
+      showToast('Signed in as Student');
+    }
+    function logout() {
+      const db = loadDB();
+      db.sessionUserId = null;
+      saveDB(db);
+      renderAll();
+      showToast('Signed out');
+    }
+    function sendResetOtp() {
+      const db = loadDB();
+      const email = document.getElementById('reset-email').value.trim().toLowerCase();
+      const u = db.users.find(x => x.email.toLowerCase() === email);
+      if (!u) return showToast('No account found with that email', 'rose');
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      pendingOtp = { email, code };
+      document.getElementById('otp-demo-banner').textContent = `Demo OTP for ${email}: ${code}`;
+      document.getElementById('reset-step-2').classList.remove('hidden');
+      showToast(`OTP sent: ${code}`, 'amber');
+    }
+    function confirmPasswordReset(e) {
+      e.preventDefault();
+      const code = document.getElementById('reset-otp').value.trim();
+      const newPass = document.getElementById('reset-new-pass').value;
+      if (!pendingOtp || code !== pendingOtp.code) return showToast('Invalid OTP code', 'rose');
+      const db = loadDB();
+      const u = db.users.find(x => x.email.toLowerCase() === pendingOtp.email);
+      if (!u) return;
+      u.password = newPass;
+      saveDB(db);
+      pendingOtp = null;
+      document.getElementById('reset-step-2').classList.add('hidden');
+      setAuthMode('login');
+      showToast('Password updated — please sign in');
+    }
+
+    // Admin Panel
+    function renderAdmin() {
+      const db = loadDB();
+      const user = currentUser(db);
+      const isAdmin = user && user.role === 'Admin';
+      document.getElementById('admin-gate').classList.toggle('hidden', isAdmin);
+      document.getElementById('admin-content').classList.toggle('hidden', !isAdmin);
+      if (!isAdmin) return;
+
+      const subs = [
+        { id: 'users', label: 'Users' },
+        { id: 'tutors', label: 'Tutors' },
+        { id: 'reviews', label: 'Reviews' },
+        { id: 'backup', label: 'Export JSON' }
+      ];
+      document.getElementById('admin-subtabs').innerHTML = subs.map(s => `
+        <button type="button" onclick="adminSubtab='${s.id}'; renderAdmin();" class="px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${adminSubtab === s.id ? 'bg-amber-400 text-[#0b0f19]' : 'bg-[#111827] text-slate-300 border border-[#1f2937]'}">${s.label}</button>
+      `).join('');
+
+      const body = document.getElementById('admin-body');
+      if (adminSubtab === 'users') {
+        body.innerHTML = `<table class="w-full text-left text-xs"><tr class="text-slate-400 border-b border-[#1f2937]"><th class="py-2">Name</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr>${db.users.map(u => `
+          <tr class="border-b border-[#1f2937]/60">
+            <td class="py-2.5 font-semibold text-white">${esc(u.name)}</td>
+            <td class="text-slate-300">${esc(u.email)}</td>
+            <td>${esc(u.role)}</td>
+            <td>${esc(u.status)}</td>
+            <td><button type="button" onclick="toggleUserStatus('${u.id}')" class="px-2.5 py-1 rounded bg-[#0b0f19] border border-[#1f2937] text-amber-300 cursor-pointer">${u.status === 'Active' ? 'Suspend' : 'Activate'}</button></td>
+          </tr>`).join('')}</table>`;
+      } else if (adminSubtab === 'tutors') {
+        body.innerHTML = `<table class="w-full text-left text-xs"><tr class="text-slate-400 border-b border-[#1f2937]"><th class="py-2">Tutor</th><th>Subject</th><th>Verified</th><th>Featured</th><th>Actions</th></tr>${db.tutors.map(t => `
+          <tr class="border-b border-[#1f2937]/60">
+            <td class="py-2.5 font-semibold text-white">${esc(t.name)}</td>
+            <td>${esc(t.subject)}</td>
+            <td>${t.verified ? 'Yes' : 'No'}</td>
+            <td>${t.featured ? 'Yes' : 'No'}</td>
+            <td class="flex gap-1.5 py-2">
+              <button type="button" onclick="toggleTutorFlag('${t.id}','verified')" class="px-2 py-1 rounded bg-emerald-500/20 text-emerald-300 cursor-pointer">Verify</button>
+              <button type="button" onclick="toggleTutorFlag('${t.id}','featured')" class="px-2 py-1 rounded bg-amber-500/20 text-amber-300 cursor-pointer">Feature</button>
+              <button type="button" onclick="deleteTutor('${t.id}')" class="px-2 py-1 rounded bg-rose-500/20 text-rose-300 cursor-pointer">Delete</button>
+            </td>
+          </tr>`).join('')}</table>`;
+      } else if (adminSubtab === 'reviews') {
+        body.innerHTML = db.reviews.map(r => `
+          <div class="flex items-center justify-between py-2.5 border-b border-[#1f2937]/60 text-xs">
+            <div><span class="font-bold text-white">${esc(r.author)}</span> (${r.rating}★): <span class="text-slate-300">${esc(r.comment)}</span></div>
+            <button type="button" onclick="deleteReview('${r.id}')" class="px-2.5 py-1 rounded bg-rose-500/20 text-rose-300 cursor-pointer">Remove</button>
+          </div>`).join('') || '<div class="text-xs text-slate-400">No reviews.</div>';
+      } else {
+        const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        body.innerHTML = `<div class="space-y-3"><p class="text-xs text-slate-400">Download a full JSON snapshot of <code>${STORAGE_KEY}</code>.</p><a href="${url}" download="skillbridge-backup.json" class="inline-block px-4 py-2 rounded-xl bg-cyan-500 text-[#0b0f19] text-xs font-bold">Download JSON Backup</a></div>`;
+      }
+    }
+
+    function toggleUserStatus(id) {
+      const db = loadDB();
+      const u = db.users.find(x => x.id === id);
+      if (!u) return;
+      u.status = u.status === 'Active' ? 'Suspended' : 'Active';
+      saveDB(db);
+      renderAdmin();
+    }
+    function toggleTutorFlag(id, key) {
+      const db = loadDB();
+      const t = db.tutors.find(x => x.id === id);
+      if (!t) return;
+      t[key] = !t[key];
+      saveDB(db);
+      renderAdmin();
+      renderTutors();
+    }
+    function deleteTutor(id) {
+      const db = loadDB();
+      db.tutors = db.tutors.filter(x => x.id !== id);
+      saveDB(db);
+      renderAdmin();
+      renderTutors();
+      renderKPIs();
+    }
+    function deleteReview(id) {
+      const db = loadDB();
+      db.reviews = db.reviews.filter(x => x.id !== id);
+      saveDB(db);
+      renderAdmin();
+      renderReviews();
+      renderTutors();
+      renderKPIs();
+    }
+
+    function renderAll() {
+      renderNav();
+      renderAuthHeader();
+      renderKPIs();
+      renderTutors();
+      renderRequests();
+      renderAppointments();
+      renderStarPicker();
+      renderReviews();
+      if (activeTab === 'admin') renderAdmin();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
